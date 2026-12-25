@@ -75,20 +75,19 @@ fn main() {
 
     // 1. checked_add: retorna Option<i32>. None si hay overflow.
     let resultado_seguro = max_i32.checked_add(1);
-    assert_eq!(resultado_seguro, None);
+    println!("checked_add(1)      => {:?}", resultado_seguro);   // None
 
     // 2. wrapping_add: envoltura en complemento a dos (comportamiento de C).
     let resultado_envuelto = max_i32.wrapping_add(1);
-    assert_eq!(resultado_envuelto, i32::MIN);
+    println!("wrapping_add(1)     => {}", resultado_envuelto);    // -2147483648 (i32::MIN)
 
-    // 3. saturating_add: se detiene en el valor máximo o mínimo (útil en audio/imagen).
+    // 3. saturating_add: se detiene en el valor máximo (útil en audio/imagen).
     let resultado_saturado = max_i32.saturating_add(1);
-    assert_eq!(resultado_saturado, i32::MAX);
+    println!("saturating_add(1)   => {}", resultado_saturado);    // 2147483647 (i32::MAX)
 
     // 4. overflowing_add: retorna una tupla (resultado, bool_de_overflow).
     let (resultado, hubo_overflow) = max_i32.overflowing_add(1);
-    assert_eq!(resultado, i32::MIN);
-    assert_eq!(hubo_overflow, true);
+    println!("overflowing_add(1)  => ({}, {})", resultado, hubo_overflow); // (-2147483648, true)
 }
 ```
 
