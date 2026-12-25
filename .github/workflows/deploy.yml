@@ -11,8 +11,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - name: Install mdBook
-        run: cargo install mdbook
+      - name: Install mdBook and KaTeX
+        run: cargo install mdbook mdbook-katex
       - name: Build book
         run: mdbook build
       - name: Setup Pages
