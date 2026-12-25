@@ -1,0 +1,10 @@
+[book]
+authors = ["Pablo Vallejo"]
+language = "es"
+multilingual = false
+src = "src"
+title = "Rust para Matemáticas e Ingeniería"
+description = "Introduccion a Rust con enfoque en aplicaciones matematicas y de ingenieria"
+
+[output.html]
+mathjax-support = true
