@@ -1,0 +1,9 @@
+[book]
+authors = ["Pablo Vallejo"]
+language = "es"
+multilingual = false
+src = "src"
+title = "Rust para Matemáticas e Ingeniería"
+
+[output.html]
+mathjax-support = true
