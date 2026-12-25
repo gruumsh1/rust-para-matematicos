@@ -14,12 +14,13 @@ jobs:
       - name: Install mdBook
         run: cargo install mdbook
       - name: Build book
+        working-directory: rust-para-matematicos
         run: mdbook build
       - name: Setup Pages
         uses: actions/configure-pages@v4
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: book
+          path: rust-para-matematicos/book
       - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
