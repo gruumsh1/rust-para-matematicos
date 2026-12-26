@@ -1,0 +1,1 @@
+# Apéndice A: Glosario visual
