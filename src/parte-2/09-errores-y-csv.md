@@ -69,9 +69,30 @@ tiempo,temperatura
 3.0,22.8
 ```
 
-En lugar de convertir `"N/A"` silenciosamente en `0.0` o ignorar la fila sin avisar, nuestro lector separa **datos válidos** y **errores con número de línea**:
+En lugar de convertir `"N/A"` silenciosamente en `0.0` o ignorar la fila sin avisar, nuestro lector separa **datos válidos** y **errores con número de línea**. (Este bloque es el programa completo: incluye el `enum ErrorCsv` de la sección 2 para que puedas copiarlo y ejecutarlo tal cual.)
 
 ```rust
+use std::fmt;
+
+#[derive(Debug)]
+enum ErrorCsv {
+    Formato { linea: usize, contenido: String },
+    NumeroInvalido { linea: usize, campo: String, valor: String },
+}
+
+impl fmt::Display for ErrorCsv {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ErrorCsv::Formato { linea, contenido } => {
+                write!(f, "Línea {linea} mal formada: '{contenido}'")
+            }
+            ErrorCsv::NumeroInvalido { linea, campo, valor } => {
+                write!(f, "Línea {linea}, campo '{campo}' inválido: '{valor}'")
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 struct Medicion {
     tiempo: f64,

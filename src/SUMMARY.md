@@ -6,7 +6,7 @@
 # Parte I: Fundamentos y control
 
 - [Capítulo 1: Tu primera suma](parte-1/01-tu-primera-suma.md)
-- [Capítulo 2: Números, fórmulas y trampas de precisión](parte-1/02-numeros-formulas-precision.md)
+- [Capítulo 2: Números, fórmulas y precisión](parte-1/02-numeros-formulas-precision.md)
 - [Capítulo 3: Tu primera calculadora](parte-1/03-primera-calculadora.md)
 - [Capítulo 4: Decisiones, casos y repeticiones](parte-1/04-decisiones-y-repeticiones.md)
 
