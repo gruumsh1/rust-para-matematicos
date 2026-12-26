@@ -1,39 +1,28 @@
-Calcula sin trampas: Rust desde cero para matemáticas e ingeniería (en la era de la IA)
+# Rust para Matemáticas e Ingeniería
 
-Este repositorio contiene el manuscrito en Markdown de un libro pensado para estudiantes y profesionales de matemáticas e ingeniería que parten desde cero en programación y quieren construir herramientas confiables en Rust.
+Guía práctica en `mdBook` enfocada en auditar código (incluyendo código generado por IA) usando el sistema de tipos de Rust, manejo explícito de errores (`Option`/`Result`), `newtypes` para unidades físicas y pruebas unitarias.
 
-Estructura del manuscrito
+## Estructura del libro
 
-00-introduccion.md — Por qué aprender Rust cuando la IA te regala Python en tres segundos.
+### Parte I — Fundamentos
+- **Capítulo 1:** Tu primera suma
+- **Capítulo 2:** Números, fórmulas y precisión
+- **Capítulo 3:** Tu primera calculadora
+- **Capítulo 4:** Decisiones y repeticiones
 
-parte-1/ — Tus primeros programas (sin saber programar).
+### Parte II — Modelado y auditoría
+- **Capítulo 5:** Funciones
+- **Capítulo 6:** Vectores y mediciones
+- **Capítulo 7:** Errores del compilador
+- **Capítulo 8:** Structs, enums y newtypes
+- **Capítulo 9:** Errores y CSV
 
-parte-1/01-tu-primera-suma.md — Tu primera suma y el pacto con el compilador.
+### Apéndices
+- **Apéndice A:** Glosario visual
+- **Apéndice B:** Migración de Python a Rust
+- **Apéndice C:** Checklist de auditoría para código con IA
 
-parte-1/02-numeros-y-precision.md (por redactar)
+## Compilación y verificación
 
-parte-1/03-tu-primera-calculadora.md (por redactar)
-
-parte-1/04-decisiones-y-repeticiones.md (por redactar)
-
-parte-2/ — Pensar en piezas, datos y errores (próximamente).
-
-parte-3/ — La memoria sin drama (próximamente).
-
-parte-4/ — Cómputo numérico, verificación y herramientas serias (próximamente).
-
-parte-5/ — Proyectos integradores (próximamente).
-
-apendices/ — Glosario, traducción Python → Rust y checklist de auditoría de IA (próximamente).
-
-Convención de trabajo
-
-Cada capítulo en Markdown incluye:
-
-Un problema real de matemáticas o ingeniería como punto de partida.
-
-Código explicado línea por línea.
-
-Un recuadro IA vs. Rust para entrenar el criterio.
-
-Ejercicios cortos de "romper y reparar".
+```bash
+rm -rf book && mdbook build

@@ -1,12 +1,17 @@
 [book]
-authors = ["Pablo Vallejo"]
+title = "Rust para Matemáticas e Ingeniería"
+authors = ["Pablo Vallejo Rodriguez"]
 language = "es"
 src = "src"
-title = "Rust para Matemáticas e Ingeniería"
-description = "Introducción a Rust con enfoque en aplicaciones matemáticas y de ingeniería"
+
+[build]
+build-dir = "book"
+create-missing = false
 
 [output.html]
+git-repository-url = "https://github.com/gruumsh1/rust-para-matematicos"
+edit-url-template = "https://github.com/gruumsh1/rust-para-matematicos/edit/main/{path}"
 mathjax-support = false
 
 [preprocessor.katex]
-output = "html"
+after = ["links"]
