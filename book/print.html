@@ -9,19 +9,19 @@
 
         <!-- Custom HTML head -->
 
-        <meta name="description" content="Introduccion a Rust con enfoque en aplicaciones matematicas y de ingenieria">
+        <meta name="description" content="Introducción a Rust con enfoque en aplicaciones matemáticas y de ingeniería">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
         <link rel="icon" href="favicon-de23e50b.svg">
         <link rel="shortcut icon" href="favicon-8114d1fc.png">
         <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-0392ca55.css">
-        <link rel="stylesheet" href="css/chrome-fc474251.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
         <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-6200de57.css">
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
 
         <!-- Highlight.js Stylesheets -->
         <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
@@ -30,18 +30,16 @@
 
         <!-- Custom theme stylesheets -->
 
-        <!-- MathJax -->
-        <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
 
         <!-- Provide site root and default themes to javascript -->
         <script>
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-98f3bf04.js";
+            window.path_to_searchindex_js = "searchindex-5d0e9f9c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-98791e2b.js"></script>
+        <script src="toc-ea17ad1a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,25 +175,104 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="introducción"><a class="header" href="#introducción">Introducción</a></h1>
-<h2 id="por-qué-rust-para-las-ciencias-exactas"><a class="header" href="#por-qué-rust-para-las-ciencias-exactas">¿Por qué Rust para las ciencias exactas?</a></h2>
-<p>El cómputo científico ha estado dominado por C, C++ y Python. Cada uno aporta, pero el mundo actual exige resolver problemas que estos lenguajes abordan con dificultad:</p>
+                        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="introducción-por-qué-estás-leyendo-un-libro-de-rust-cuando-la-ia-te-regala-python-en-tres-segundos"><a class="header" href="#introducción-por-qué-estás-leyendo-un-libro-de-rust-cuando-la-ia-te-regala-python-en-tres-segundos">Introducción: Por qué estás leyendo un libro de Rust cuando la IA te regala Python en tres segundos</a></h1>
+<p>Si hoy le pides a cualquier inteligencia artificial <em>“hazme un programa que calcule la raíz de una función o simule un circuito RC”</em>, en segundos tendrás código en Python listo para copiar y pegar. Entonces, ¿para qué sentarte a aprender Rust si nunca has programado?</p>
+<p>Porque <strong>un programa que “funciona” no siempre dice la verdad</strong>.</p>
+<h2 id="el-espejismo-del-script-rápido"><a class="header" href="#el-espejismo-del-script-rápido">El espejismo del script rápido</a></h2>
+<p>Python es excelente para explorar una idea en una tarde. El problema empieza cuando esa exploración se vuelve algo en lo que necesitas confiar:</p>
 <ul>
-<li><strong>C y C++</strong>: rendimiento alto, pero la gestión manual de memoria introduce errores que pueden arruinar simulaciones largas.</li>
-<li><strong>Python</strong>: accesible, pero depende de bibliotecas externas para cálculos intensivos.</li>
+<li><strong>Errores silenciosos:</strong> mezclar unidades, pasar grados donde se esperaban radianes o perder precisión en redondeos.</li>
+<li><strong>Fragilidad al escalar:</strong> lo que corre con 50 datos puede romperse por versiones, entornos o tiempos de ejecución cuando crece.</li>
+<li><strong>Criterio prestado:</strong> copiar otro <em>prompt</em> no reemplaza la capacidad de auditar un resultado ante un revisor o en una memoria de cálculo.</li>
 </ul>
-<p><strong>Rust</strong> combina lo mejor de ambos:</p>
+<h2 id="qué-cambia-con-rust-incluso-desde-cero"><a class="header" href="#qué-cambia-con-rust-incluso-desde-cero">Qué cambia con Rust (incluso desde cero)</a></h2>
+<p>Este libro no compite contra Python ni contra la IA: <strong>usa Python para explorar; usa Rust cuando no te puedes dar el lujo de que algo falle en silencio.</strong></p>
+<p>Antes de ejecutar tu programa, el compilador revisa tipos, reglas y casos que en otros entornos pasan desapercibidos. Al principio se siente como un asesor estricto; después, como un seguro contra fallos fantasma.</p>
+<h2 id="cómo-usar-este-libro"><a class="header" href="#cómo-usar-este-libro">Cómo usar este libro</a></h2>
 <ul>
-<li><strong>Velocidad comparable a C</strong>: compila a código máquina optimizado.</li>
-<li><strong>Seguridad de memoria en tiempo de compilación</strong>: el sistema de <em>ownership</em> elimina errores antes de ejecutar.</li>
-<li><strong>Sin recolector de basura</strong>: rendimiento predecible.</li>
+<li>No necesitas saber programar: empezamos sumando dos números.</li>
+<li>Cada tema nace de una fórmula, tabla o problema real.</li>
+<li>Usamos la IA como copiloto, pero Rust y las pruebas ponen el criterio final.</li>
 </ul>
-<h2 id="para-quién-es-este-libro"><a class="header" href="#para-quién-es-este-libro">¿Para quién es este libro?</a></h2>
-<p>Dirigido a estudiantes de matemáticas, física e ingeniería que buscan una alternativa moderna, rigurosa y segura para el cómputo científico.</p>
 <blockquote>
 <p><strong>Nota</strong>: este libro es un proyecto independiente. Si te resulta útil, considera <a href="#apoya-este-proyecto">apoyar el proyecto</a>.</p>
 </blockquote>
-<div style="break-before: page; page-break-before: always;"></div>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="preparación-del-entorno-antes-de-tu-primera-suma"><a class="header" href="#preparación-del-entorno-antes-de-tu-primera-suma">Preparación del entorno: antes de tu primera suma</a></h1>
+<p>Tienes dos formas de empezar:</p>
+<ol>
+<li><strong>En el navegador (sin instalar nada):</strong> usa el <em>Rust Playground</em> para probar ejemplos cortos al instante.</li>
+<li><strong>En tu equipo (recomendado):</strong> instala <code>rustup</code> y <code>cargo</code> para crear proyectos y correr pruebas.</li>
+</ol>
+<h2 id="instalación-con-rustup"><a class="header" href="#instalación-con-rustup">Instalación con <code>rustup</code></a></h2>
+<h3 id="linux-y-macos"><a class="header" href="#linux-y-macos">Linux y macOS</a></h3>
+<p>Abre una terminal y ejecuta:</p>
+<pre><code class="language-bash">curl --proto '=https' --tlsv1.2 -sSf [https://sh.rustup.rs](https://sh.rustup.rs) | sh
+</code></pre>
+<p>Después de recargar la terminal (o ejecutar <code>source "$HOME/.cargo/env"</code>), verifica la instalación:</p>
+<pre><code class="language-bash">rustc --version
+cargo --version
+</code></pre>
+<h3 id="windows"><a class="header" href="#windows">Windows</a></h3>
+<ol>
+<li>Descarga y ejecuta <code>rustup-init.exe</code> desde el sitio oficial de Rust.</li>
+<li>Sigue el asistente (si pide herramientas de compilación C++, instálalas o acepta las predeterminadas).</li>
+<li>Abre PowerShell y verifica la instalación:</li>
+</ol>
+<pre><code class="language-powershell">rustc --version
+cargo --version
+</code></pre>
+<h2 id="tu-primer-proyecto"><a class="header" href="#tu-primer-proyecto">Tu primer proyecto</a></h2>
+<pre><code class="language-bash">cargo new primera_suma
+cd primera_suma
+cargo run
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-1-tu-primera-suma-y-el-pacto-con-el-compilador"><a class="header" href="#capítulo-1-tu-primera-suma-y-el-pacto-con-el-compilador">Capítulo 1: Tu primera suma (y el pacto con el compilador)</a></h1>
+<p>Antes de hablar de memoria, punteros o álgebra lineal, hagamos que tu computadora sume dos números.</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let a = 7;
+    let b = 5;
+    let suma = a + b;
+    println!("La suma es: {}", suma);
+}</code></pre>
+<h2 id="qué-significa-cada-línea"><a class="header" href="#qué-significa-cada-línea">Qué significa cada línea</a></h2>
+<ul>
+<li><code>fn main()</code> es el punto de arranque del programa.</li>
+<li><code>let</code> guarda un valor con un nombre.</li>
+<li><code>a + b</code> calcula la suma.</li>
+<li><code>println!</code> imprime el resultado sustituyendo <code>{}</code>.</li>
+<li><code>;</code> marca el final de la instrucción.</li>
+</ul>
+<h2 id="micro-reto"><a class="header" href="#micro-reto">Micro-reto</a></h2>
+<ol>
+<li>Cambia <code>7</code> y <code>5</code> por dos mediciones de tu área.</li>
+<li>Intenta reasignar <code>a = 10;</code> sin <code>mut</code> y lee qué te dice el compilador: ese mensaje es tu primera aliada, no un castigo.</li>
+</ol>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-2-números-fórmulas-y-trampas-de-precisión"><a class="header" href="#capítulo-2-números-fórmulas-y-trampas-de-precisión">Capítulo 2: Números, fórmulas y trampas de precisión</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-3-tu-primera-calculadora"><a class="header" href="#capítulo-3-tu-primera-calculadora">Capítulo 3: Tu primera calculadora</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-4-decisiones-casos-y-repeticiones"><a class="header" href="#capítulo-4-decisiones-casos-y-repeticiones">Capítulo 4: Decisiones, casos y repeticiones</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-5-funciones"><a class="header" href="#capítulo-5-funciones">Capítulo 5: Funciones</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-6-listas-vectores-y-mediciones"><a class="header" href="#capítulo-6-listas-vectores-y-mediciones">Capítulo 6: Listas, vectores y mediciones</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-7-el-diccionario-de-errores-del-compilador"><a class="header" href="#capítulo-7-el-diccionario-de-errores-del-compilador">Capítulo 7: El diccionario de errores del compilador</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-8-modelar-el-mundo-real"><a class="header" href="#capítulo-8-modelar-el-mundo-real">Capítulo 8: Modelar el mundo real</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="capítulo-9-fallos-honestos-y-csv"><a class="header" href="#capítulo-9-fallos-honestos-y-csv">Capítulo 9: Fallos honestos y CSV</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="apéndice-a-glosario-visual"><a class="header" href="#apéndice-a-glosario-visual">Apéndice A: Glosario visual</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="apéndice-b-python-a-rust"><a class="header" href="#apéndice-b-python-a-rust">Apéndice B: Python a Rust</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
+<h1 id="apéndice-c-checklist-para-auditar-ia"><a class="header" href="#apéndice-c-checklist-para-auditar-ia">Apéndice C: Checklist para auditar IA</a></h1>
+<div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="apoya-este-proyecto"><a class="header" href="#apoya-este-proyecto">Apoya este proyecto</a></h1>
 <p>Este libro se crea de forma independiente para acercar Rust a la comunidad matemática y de ingeniería en español.</p>
 <p>Si este material te ha sido útil, considera una contribución. Tu apoyo ayuda a mantener y mejorar el contenido.</p>
@@ -230,22 +307,6 @@
         <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
         <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
 
-        <!-- Livereload script (if served using the cli tool) -->
-        <script>
-            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
-            const socket = new WebSocket(wsAddress);
-            socket.onmessage = function (event) {
-                if (event.data === "reload") {
-                    socket.close();
-                    location.reload();
-                }
-            };
-
-            window.onbeforeunload = function() {
-                socket.close();
-            }
-        </script>
 
 
         <script>
@@ -259,15 +320,13 @@
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-abc7f01d.js"></script>
-        <script src="book-c22b7243.js"></script>
+        <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
 
         <script>
         window.addEventListener('load', function() {
-            MathJax.Hub.Register.StartupHook('End', function() {
-                window.setTimeout(window.print, 100);
-            });
+            window.setTimeout(window.print, 100);
         });
         </script>
 
