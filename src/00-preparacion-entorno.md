@@ -12,7 +12,7 @@ Tienes dos formas de empezar:
 Abre una terminal y ejecuta:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -sSf [https://sh.rustup.rs](https://sh.rustup.rs) | sh
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
 Después de recargar la terminal (o ejecutar `source "$HOME/.cargo/env"`), verifica la instalación:

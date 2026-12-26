@@ -11,7 +11,4 @@ create-missing = false
 [output.html]
 git-repository-url = "https://github.com/gruumsh1/rust-para-matematicos"
 edit-url-template = "https://github.com/gruumsh1/rust-para-matematicos/edit/main/{path}"
-mathjax-support = false
-
-[preprocessor.katex]
-after = ["links"]
+mathjax-support = true
