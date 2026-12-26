@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5d0e9f9c.js";
+            window.path_to_searchindex_js = "searchindex-6da63fe5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-ea17ad1a.js"></script>
@@ -252,26 +252,805 @@ cargo run
 </ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="capítulo-2-números-fórmulas-y-trampas-de-precisión"><a class="header" href="#capítulo-2-números-fórmulas-y-trampas-de-precisión">Capítulo 2: Números, fórmulas y trampas de precisión</a></h1>
+<p>En el capítulo anterior sumaste dos enteros pequeños y todo salió limpio. En matemáticas e ingeniería, el problema empieza cuando el código <strong>sí compila y sí imprime un número</strong>, pero ese número es falso.</p>
+<h2 id="1-desbordamiento-entero-overflow-cuando-el-reloj-da-la-vuelta"><a class="header" href="#1-desbordamiento-entero-overflow-cuando-el-reloj-da-la-vuelta">1. Desbordamiento entero (<em>overflow</em>): cuando el reloj da la vuelta</a></h2>
+<p>Los tipos enteros tienen un rango finito. Por ejemplo, un entero sin signo de 8 bits (<code>u8</code>) solo representa valores de <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> a <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">255</span></span></span></span>. Si intentas guardar <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">255</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let a: u8 = 250;
+    let b: u8 = 10;
+
+    // En modo debug suele entrar en pánico; en release puede envolver (wrap)
+    let suma_segura = a.checked_add(b);
+    let suma_saturada = a.saturating_add(b);
+
+    println!("checked_add: {:?}", suma_segura);
+    println!("saturating_add: {}", suma_saturada);
+}</code></pre>
+<ul>
+<li><strong><code>checked_add</code></strong> devuelve <code>None</code> si hay desbordamiento: te obliga a notar que el cálculo perdió validez.</li>
+<li><strong><code>saturating_add</code></strong> se queda en el límite (<code>255</code>) en lugar de fingir que <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">250</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span>.</li>
+</ul>
+<h2 id="2-flotantes-f64-no-todo-decimal-exacto-es-binario-exacto"><a class="header" href="#2-flotantes-f64-no-todo-decimal-exacto-es-binario-exacto">2. Flotantes (<code>f64</code>): no todo decimal exacto es binario exacto</a></h2>
+<p>En cómputo científico se usa <code>f64</code> por defecto, pero la representación binaria no expresa exactamente todos los decimales base 10:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let x = 0.1_f64 + 0.2_f64;
+    let esperado = 0.3_f64;
+
+    println!("0.1 + 0.2 = {:.17}", x);
+    println!("diferencia = {:.3e}", (x - esperado).abs());
+}</code></pre>
+<p>Para comparar resultados numéricos, <strong>nunca</strong> confíes en <code>==</code> sin tolerancia: usa una cota <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">esperado</span></span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ε</span></span></span></span>.</p>
+<h2 id="3-ia-vs-rust-primer-chequeo"><a class="header" href="#3-ia-vs-rust-primer-chequeo">3. IA vs. Rust (primer chequeo)</a></h2>
+<p>Si le pides a una IA un script rápido en Python para sumar acumulados o escalar unidades, es común que omita cotas de tipo, asuma rangos infinitos o mezcle escalas sin avisar. En Rust:</p>
+<ol>
+<li>Declara explícitamente el tipo cuando el dominio lo exige (<code>u8</code>, <code>u32</code>, <code>f64</code>).</li>
+<li>Decide qué significa un fallo de rango (<code>checked_*</code>, <code>saturating_*</code> o rechazo explícito).</li>
+<li>Valida fórmulas con invariantes y tolerancias antes de dar por bueno el resultado.</li>
+</ol>
+<h2 id="micro-reto-1"><a class="header" href="#micro-reto-1">Micro-reto</a></h2>
+<ol>
+<li>Calcula el error relativo <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.53em;vertical-align:-0.52em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.01em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∣</span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">y</span><span class="mord mtight">∣</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.485em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">∣</span><span class="mord accent mtight"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">y</span></span><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="accent-body" style="left:-0.1944em;"><span class="mord mtight">^</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1944em;"><span></span></span></span></span></span><span class="mbin mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.03588em;">y</span><span class="mord mtight">∣</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.52em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> para <code>0.1 + 0.2</code> frente a <code>0.3</code>.</li>
+<li>Prueba qué pasa con <code>u8::MAX</code> usando <code>wrapping_add(1)</code> y anota por qué es peligroso en contadores o índices.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="capítulo-3-tu-primera-calculadora"><a class="header" href="#capítulo-3-tu-primera-calculadora">Capítulo 3: Tu primera calculadora</a></h1>
+<p>Hasta ahora tus programas siempre sumaban los mismos números escritos en el código. En este capítulo vas a construir una calculadora de consola que <strong>lee datos del usuario</strong>, valida lo que entra y realiza las cuatro operaciones básicas sin mentir cuando algo sale mal (como dividir entre cero).</p>
+<h2 id="1-leer-una-línea-desde-el-teclado"><a class="header" href="#1-leer-una-línea-desde-el-teclado">1. Leer una línea desde el teclado</a></h2>
+<p>Para recibir texto en la terminal usamos la biblioteca estándar (<code>std::io</code>):</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::io;
+
+fn leer_numero(mensaje: &amp;str) -&gt; f64 {
+    loop {
+        println!("{}", mensaje);
+
+        let mut entrada = String::new();
+        io::stdin()
+            .read_line(&amp;mut entrada)
+            .expect("No se pudo leer la entrada");
+
+        match entrada.trim().parse::&lt;f64&gt;() {
+            Ok(numero) =&gt; return numero,
+            Err(_) =&gt; println!("Entrada inválida. Escribe un número real (ej. 3.14)."),
+        }
+    }
+}
+<span class="boring">}</span></code></pre>
+<h3 id="qué-ocurre-aquí"><a class="header" href="#qué-ocurre-aquí">Qué ocurre aquí</a></h3>
+<ul>
+<li><code>String::new()</code> crea una caja vacía para guardar lo que teclees.</li>
+<li><code>.trim()</code> quita el salto de línea final (<code>\n</code>).</li>
+<li><code>.parse::&lt;f64&gt;()</code> intenta convertir el texto en número decimal.</li>
+<li><code>match</code> te obliga a atender ambos casos: éxito (<code>Ok</code>) o error (<code>Err</code>).</li>
+</ul>
+<h2 id="2-la-calculadora-completa"><a class="header" href="#2-la-calculadora-completa">2. La calculadora completa</a></h2>
+<p>Reemplaza tu <code>src/main.rs</code> con:</p>
+<pre class="playground"><code class="language-rust">use std::io;
+
+fn leer_numero(mensaje: &amp;str) -&gt; f64 {
+    loop {
+        println!("{}", mensaje);
+
+        let mut entrada = String::new();
+        io::stdin()
+            .read_line(&amp;mut entrada)
+            .expect("No se pudo leer la entrada");
+
+        match entrada.trim().parse::&lt;f64&gt;() {
+            Ok(numero) =&gt; return numero,
+            Err(_) =&gt; println!("Entrada inválida. Intenta de nuevo."),
+        }
+    }
+}
+
+fn main() {
+    let a = leer_numero("Ingresa el primer número (a):");
+    let b = leer_numero("Ingresa el segundo número (b):");
+
+    println!("Ingresa la operación (+, -, *, /):");
+    let mut op = String::new();
+    io::stdin()
+        .read_line(&amp;mut op)
+        .expect("No se pudo leer la operación");
+
+    match op.trim() {
+        "+" =&gt; println!("{} + {} = {}", a, b, a + b),
+        "-" =&gt; println!("{} - {} = {}", a, b, a - b),
+        "*" =&gt; println!("{} * {} = {}", a, b, a * b),
+        "/" =&gt; {
+            if b == 0.0 {
+                println!("Error: no se puede dividir entre cero.");
+            } else {
+                println!("{} / {} = {}", a, b, a / b);
+            }
+        }
+        otra =&gt; println!("Operación no reconocida: '{}'", otra),
+    }
+}</code></pre>
+<p>Pruébala con:</p>
+<pre><code class="language-bash">cargo run
+</code></pre>
+<h2 id="3-ia-vs-rust-el-hábito-de-validar-entradas"><a class="header" href="#3-ia-vs-rust-el-hábito-de-validar-entradas">3. IA vs. Rust (el hábito de validar entradas)</a></h2>
+<p>Un script rápido generado por IA suele hacer <code>float(input())</code> y continuar. Si alguien escribe <code>"abc"</code> o ingresa <code>0</code> en un denominador, el programa se cae a mitad de la corrida o propaga <code>inf</code> / <code>NaN</code> silenciosamente hacia el siguiente cálculo.</p>
+<p>En Rust:</p>
+<ol>
+<li><strong><code>parse()</code> devuelve <code>Result</code></strong>: no puedes usar el número sin decidir qué hacer si el texto no es válido.</li>
+<li><strong><code>match</code> exige cobertura completa</strong>: no puedes olvidar el caso de una operación desconocida gracias a la rama <code>otra =&gt; ...</code>.</li>
+</ol>
+<h2 id="micro-reto-2"><a class="header" href="#micro-reto-2">Micro-reto</a></h2>
+<ol>
+<li>Agrega la operación potencia (<code>^</code>) usando <code>a.powf(b)</code>.</li>
+<li>Agrega una validación extra para la división: en lugar de <code>b == 0.0</code>, prueba qué pasa si consideras cero a cualquier número con <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal">b</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">12</span></span></span></span></span></span></span></span></span></span></span></span>.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="capítulo-4-decisiones-casos-y-repeticiones"><a class="header" href="#capítulo-4-decisiones-casos-y-repeticiones">Capítulo 4: Decisiones, casos y repeticiones</a></h1>
+<p>En matemáticas e ingeniería casi ningún cálculo se reduce a una sola línea: hay regímenes de operación, condiciones de frontera y procesos iterativos (como evaluar una serie o buscar un punto fijo). En este capítulo verás cómo controlar el flujo en Rust sin perder claridad.</p>
+<h2 id="1-condicionales-if-y-else-y-el-if-como-expresión"><a class="header" href="#1-condicionales-if-y-else-y-el-if-como-expresión">1. Condicionales: <code>if</code> y <code>else</code> (y el <code>if</code> como expresión)</a></h2>
+<p>En Rust, <code>if</code> no solo bifurca: <strong>devuelve un valor</strong> cuando todas sus ramas producen el mismo tipo.</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let reynolds = 1450.0_f64;
+
+    let regimen = if reynolds &lt; 2000.0 {
+        "Laminar"
+    } else if reynolds &lt;= 4000.0 {
+        "Transición"
+    } else {
+        "Turbulento"
+    };
+
+    println!("Re = {} -&gt; régimen {}", reynolds, regimen);
+}</code></pre>
+<h2 id="2-coincidencia-de-patrones-con-match"><a class="header" href="#2-coincidencia-de-patrones-con-match">2. Coincidencia de patrones con <code>match</code></a></h2>
+<p>Cuando tienes varios estados o categorías discretas, <code>match</code> es más legible que una cadena larga de <code>if/else</code> y te obliga a contemplar todos los casos:</p>
+<pre class="playground"><code class="language-rust">enum CriterioParada {
+    Iteraciones(u32),
+    Tolerancia(f64),
+}
+
+fn main() {
+    let criterio = CriterioParada::Tolerancia(1e-6);
+
+    match criterio {
+        CriterioParada::Iteraciones(n) =&gt; println!("Máximo {} iteraciones", n),
+        CriterioParada::Tolerancia(eps) =&gt; println!("Detener cuando |err| &lt;= {:.1e}", eps),
+    }
+}</code></pre>
+<h2 id="3-bucles-loop-while-y-for"><a class="header" href="#3-bucles-loop-while-y-for">3. Bucles: <code>loop</code>, <code>while</code> y <code>for</code></a></h2>
+<h3 id="loop-repetición-controlada-o-con-retorno"><a class="header" href="#loop-repetición-controlada-o-con-retorno"><code>loop</code> (repetición controlada o con retorno)</a></h3>
+<p>Útil para reintentos, validaciones o iteraciones con condición de salida interna:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let mut k: u32 = 0;
+    let resultado = loop {
+        k += 1;
+        if k * k &gt;= 50 {
+            break k;
+        }
+    };
+    println!("Primer entero con k^2 &gt;= 50: {}", resultado);
+}</code></pre>
+<h3 id="while-mientras-se-cumpla-una-condición"><a class="header" href="#while-mientras-se-cumpla-una-condición"><code>while</code> (mientras se cumpla una condición)</a></h3>
+<p>Ideal para esquemas iterativos condicionados a un estado:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let mut x = 1.0_f64;
+    let mut pasos = 0;
+
+    while x &gt; 0.05 {
+        x *= 0.5;
+        pasos += 1;
+    }
+
+    println!("Tras {} mitades, x = {}", pasos, x);
+}</code></pre>
+<h3 id="for-rangos-y-colecciones-sin-índices-rotos"><a class="header" href="#for-rangos-y-colecciones-sin-índices-rotos"><code>for</code> (rangos y colecciones sin índices rotos)</a></h3>
+<p>Para recorrer rangos finitos, <code>for</code> evita errores de <em>off-by-one</em> típicos de los índices manuales:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let mut suma_parcial = 0.0_f64;
+
+    for n in 1..=10 {
+        suma_parcial += 1.0 / (n as f64).powi(2);
+    }
+
+    println!("Suma parcial de 1/n^2 (n=1..=10): {:.6}", suma_parcial);
+}</code></pre>
+<h2 id="4-ia-vs-rust-bucles-infinitos-y-cotas-de-seguridad"><a class="header" href="#4-ia-vs-rust-bucles-infinitos-y-cotas-de-seguridad">4. IA vs. Rust (bucles infinitos y cotas de seguridad)</a></h2>
+<p>Un script generado por IA para un método iterativo (Newton, bisección, gradiente) a veces omite el contador máximo de iteraciones o confía en una condición flotante que nunca se cumple (<code>while error &gt; tol</code>).</p>
+<p>En Rust:</p>
+<ol>
+<li>Exige <strong>cotas explícitas</strong> (<code>max_iter</code>) junto con la tolerancia.</li>
+<li>Usa <code>break valor</code> en <code>loop</code> cuando quieras devolver un estado final explícito.</li>
+<li>Prefiere <code>for</code> con rangos (<code>1..=N</code>) para recorridos acotados.</li>
+</ol>
+<h2 id="micro-reto-3"><a class="header" href="#micro-reto-3">Micro-reto</a></h2>
+<ol>
+<li>Calcula la suma parcial de la serie alternante <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.4539em;vertical-align:-0.345em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9812em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.2029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.10903em;">N</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2997em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1089em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.485em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mtight">−</span><span class="mord mtight">1</span><span class="mclose mtight"><span class="mclose mtight">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-2.931em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span> con <code>for</code> para <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.10903em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span> y compárala con <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mopen">(</span><span class="mord">2</span><span class="mclose">)</span></span></span></span>.</li>
+<li>Agrega un contador de seguridad a un <code>while</code> para que imprima una advertencia si no converge en <code>1000</code> pasos.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="capítulo-5-funciones"><a class="header" href="#capítulo-5-funciones">Capítulo 5: Funciones</a></h1>
+<p>Hasta ahora pusiste todo el cálculo dentro de <code>main()</code>. En cuanto un problema crece —por ejemplo, evaluar una función, calcular un promedio y luego graficar o validar un residuo—, meterlo todo en un solo bloque vuelve el código difícil de auditar. Las funciones te permiten <strong>nombrar una operación matemática</strong>, aislar sus entradas y probarla por separado.</p>
+<h2 id="1-anatomía-de-una-función-en-rust"><a class="header" href="#1-anatomía-de-una-función-en-rust">1. Anatomía de una función en Rust</a></h2>
+<p>En Rust, los tipos de los parámetros y del retorno son <strong>obligatorios</strong> en la firma de la función. Eso funciona como un contrato matemático:</p>
+<pre class="playground"><code class="language-rust">fn norma_euclidiana(x: f64, y: f64) -&gt; f64 {
+    (x.powi(2) + y.powi(2)).sqrt()
+}
+
+fn main() {
+    let r = norma_euclidiana(3.0, 4.0);
+    println!("||v||_2 = {}", r);
+}</code></pre>
+<h3 id="detalles-clave"><a class="header" href="#detalles-clave">Detalles clave</a></h3>
+<ul>
+<li><strong><code>x: f64, y: f64</code></strong>: el compilador impide llamar a la función con textos o enteros sin conversión explícita.</li>
+<li><strong><code>-&gt; f64</code></strong>: declara el tipo de salida.</li>
+<li><strong>Sin punto y coma al final</strong>: la última expresión <code>(x.powi(2) + y.powi(2)).sqrt()</code> es el valor de retorno. Usar <code>;</code> la convertiría en sentencia y devolvería <code>()</code> (vacío).</li>
+</ul>
+<h2 id="2-retorno-temprano-y-guardas-return"><a class="header" href="#2-retorno-temprano-y-guardas-return">2. Retorno temprano y guardas (<code>return</code>)</a></h2>
+<p>Cuando hay condiciones de dominio o casos borde, <code>return</code> permite salir antes sin anidar todo en un <code>if/else</code> profundo:</p>
+<pre class="playground"><code class="language-rust">fn raiz_cuadrada_segura(x: f64) -&gt; Option&lt;f64&gt; {
+    if x &lt; 0.0 || x.is_nan() {
+        return None;
+    }
+    Some(x.sqrt())
+}
+
+fn main() {
+    for valor in [9.0, 0.0, -4.0] {
+        match raiz_cuadrada_segura(valor) {
+            Some(r) =&gt; println!("sqrt({valor}) = {r}"),
+            None =&gt; println!("sqrt({valor}) fuera del dominio real"),
+        }
+    }
+}</code></pre>
+<h2 id="3-pruebas-unitarias-pegadas-a-la-fórmula-cfgtest"><a class="header" href="#3-pruebas-unitarias-pegadas-a-la-fórmula-cfgtest">3. Pruebas unitarias pegadas a la fórmula (<code>#[cfg(test)]</code>)</a></h2>
+<p>Una de las mayores ventajas para ingeniería es poder verificar una función con casos conocidos (y casos límite) sin depender de teclear a mano en la consola:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn celsius_a_kelvin(c: f64) -&gt; Option&lt;f64&gt; {
+    let k = c + 273.15;
+    if k &lt; 0.0 {
+        None
+    } else {
+        Some(k)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cero_absoluto_y_ebullicion() {
+        assert_eq!(celsius_a_kelvin(0.0), Some(273.15));
+        assert_eq!(celsius_a_kelvin(-300.0), None);
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>Puedes ejecutar estas pruebas con:</p>
+<pre><code class="language-bash">cargo test
+</code></pre>
+<h2 id="4-ia-vs-rust-auditar-funciones-antes-de-confiar"><a class="header" href="#4-ia-vs-rust-auditar-funciones-antes-de-confiar">4. IA vs. Rust (auditar funciones antes de confiar)</a></h2>
+<p>Cuando una IA escribe una función en Python, suele asumir que el dominio es válido y rara vez incluye pruebas de frontera. En Rust:</p>
+<ol>
+<li>La firma <strong>documenta y exige</strong> los tipos en cada llamada.</li>
+<li><code>Option</code> o <code>Result</code> hacen visible si una función puede fallar por dominio (<code>x &lt; 0</code>, división entre cero).</li>
+<li><code>cargo test</code> convierte tu criterio matemático en una red de seguridad repetible.</li>
+</ol>
+<h2 id="micro-reto-4"><a class="header" href="#micro-reto-4">Micro-reto</a></h2>
+<ol>
+<li>Escribe <code>area_trapecio(base_mayor: f64, base_menor: f64, altura: f64) -&gt; Option&lt;f64&gt;</code> que devuelva <code>None</code> si alguna longitud es negativa o no finita.</li>
+<li>Añade un <code>#[test]</code> que verifique un trapecio de bases <code>10.0</code> y <code>6.0</code> con altura <code>4.0</code> (área <code>32.0</code>).</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="capítulo-6-listas-vectores-y-mediciones"><a class="header" href="#capítulo-6-listas-vectores-y-mediciones">Capítulo 6: Listas, vectores y mediciones</a></h1>
+<p>En ingeniería y ciencia casi nunca trabajas con un solo escalar: tienes series de tiempo, réplicas de un experimento, lecturas de sensores o residuos de un ajuste. En Rust, la colección contigua más usada para esto es <code>Vec&lt;T&gt;</code> (un vector dinámico en el <em>heap</em>).</p>
+<h2 id="1-crear-y-poblar-un-vect"><a class="header" href="#1-crear-y-poblar-un-vect">1. Crear y poblar un <code>Vec&lt;T&gt;</code></a></h2>
+<pre class="playground"><code class="language-rust">fn main() {
+    let mut lecturas: Vec&lt;f64&gt; = Vec::new();
+    lecturas.push(101.2);
+    lecturas.push(101.5);
+    lecturas.push(100.9);
+
+    let otras = vec![101.1, 101.4];
+    lecturas.extend(otras);
+
+    println!("Total de muestras: {}", lecturas.len());
+}</code></pre>
+<h2 id="2-acceso-seguro-vs-acceso-por-índice"><a class="header" href="#2-acceso-seguro-vs-acceso-por-índice">2. Acceso seguro vs. acceso por índice</a></h2>
+<p>Indexar con <code>lecturas[i]</code> entra en pánico si <code>i</code> se sale del rango. Para datos externos o lotes de tamaño variable, <code>.get(i)</code> devuelve <code>Option&lt;&amp;T&gt;</code>:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let datos = vec![12.0_f64, 15.5, 14.2];
+
+    match datos.get(5) {
+        Some(valor) =&gt; println!("Muestra 5: {valor}"),
+        None =&gt; println!("Índice 5 fuera de rango (len = {})", datos.len()),
+    }
+}</code></pre>
+<h2 id="3-estadísticos-básicos-sin-copiar-de-más"><a class="header" href="#3-estadísticos-básicos-sin-copiar-de-más">3. Estadísticos básicos sin copiar de más</a></h2>
+<p>Con iteradores puedes calcular media, varianza muestral y extremos recorriendo el vector una sola vez por métrica:</p>
+<pre class="playground"><code class="language-rust">fn resumen_muestral(xs: &amp;[f64]) -&gt; Option&lt;(f64, f64, f64, f64)&gt; {
+    if xs.is_empty() {
+        return None;
+    }
+
+    let n = xs.len() as f64;
+    let suma: f64 = xs.iter().sum();
+    let media = suma / n;
+
+    let min = xs.iter().copied().fold(f64::INFINITY, f64::min);
+    let max = xs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+
+    let var_muestral = if xs.len() &gt; 1 {
+        let ss: f64 = xs.iter().map(|x| (x - media).powi(2)).sum();
+        ss / (n - 1.0)
+    } else {
+        0.0
+    };
+
+    Some((media, var_muestral, min, max))
+}
+
+fn main() {
+    let lecturas = [10.1, 10.3, 9.9, 10.2, 10.0];
+    if let Some((media, s2, min, max)) = resumen_muestral(&amp;lecturas) {
+        println!("media={media:.3}, s^2={s2:.5}, min={min}, max={max}");
+    }
+}</code></pre>
+<h3 id="detalles-clave-1"><a class="header" href="#detalles-clave-1">Detalles clave</a></h3>
+<ul>
+<li><strong><code>&amp;[f64]</code> (rebanada / <em>slice</em>)</strong>: permite pasar tanto un <code>Vec&lt;f64&gt;</code> como un arreglo fijo <code>[f64; N]</code> sin duplicar memoria.</li>
+<li><strong>Vector vacío controlado</strong>: <code>resumen_muestral</code> devuelve <code>None</code> en lugar de dividir entre cero (<code>n = 0</code>) o entre <code>n - 1 = 0</code> sin avisar.</li>
+</ul>
+<h2 id="4-ia-vs-rust-listas-vacías-y-nan-en-reducciones"><a class="header" href="#4-ia-vs-rust-listas-vacías-y-nan-en-reducciones">4. IA vs. Rust (listas vacías y <em>NaN</em> en reducciones)</a></h2>
+<p>En Python es común escribir <code>np.mean([])</code> (que produce <code>nan</code> con advertencia) o <code>min(lista)</code> (que lanza <code>ValueError</code> si está vacía). En Rust:</p>
+<ol>
+<li>Exiges explícitamente qué ocurre con colecciones vacías (<code>Option</code>).</li>
+<li>Separar lectura prestada (<code>&amp;[f64]</code>) de mutación (<code>&amp;mut Vec&lt;f64&gt;</code>) evita que una función modifique tu serie de mediciones por accidente.</li>
+<li>Puedes acotar filtros antes de resumir (por ejemplo, descartar lecturas <code>is_finite()</code>).</li>
+</ol>
+<h2 id="micro-reto-5"><a class="header" href="#micro-reto-5">Micro-reto</a></h2>
+<ol>
+<li>Filtra un <code>Vec&lt;f64&gt;</code> para conservar solo valores finitos (<code>x.is_finite()</code>) antes de llamar a <code>resumen_muestral</code>.</li>
+<li>Escribe una prueba unitaria con <code>#[test]</code> que compruebe que <code>resumen_muestral(&amp;[])</code> devuelve <code>None</code>.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="capítulo-7-el-diccionario-de-errores-del-compilador"><a class="header" href="#capítulo-7-el-diccionario-de-errores-del-compilador">Capítulo 7: El diccionario de errores del compilador</a></h1>
+<p>En muchos lenguajes, el primer aviso de un problema ocurre cuando el programa ya está corriendo en producción o a mitad de una simulación. En Rust, el compilador (<code>rustc</code>) actúa como un revisor estricto antes de ejecutar una sola línea: sus mensajes suelen ser largos, pero casi siempre incluyen <strong>dónde</strong> falló, <strong>por qué</strong> y <strong>una sugerencia concreta</strong>.</p>
+<h2 id="1-cómo-leer-un-error-de-rustc-sin-frustrarte"><a class="header" href="#1-cómo-leer-un-error-de-rustc-sin-frustrarte">1. Cómo leer un error de <code>rustc</code> sin frustrarte</a></h2>
+<p>Cuando veas un bloque rojo en la terminal, léelo en este orden:</p>
+<ol>
+<li><strong>El código y resumen (<code>error[E0xxx]</code>):</strong> qué regla se rompió.</li>
+<li><strong>La flecha de ubicación (<code>--&gt;</code>):</strong> el archivo y la línea exacta.</li>
+<li><strong>Las notas y ayudas (<code>note:</code> / <code>help:</code>):</strong> qué espera el tipo o cómo repararlo.</li>
+</ol>
+<h2 id="2-los-4-errores-clásicos-al-empezar-en-cálculoingeniería"><a class="header" href="#2-los-4-errores-clásicos-al-empezar-en-cálculoingeniería">2. Los 4 errores clásicos al empezar en cálculo/ingeniería</a></h2>
+<h3 id="e0308-tipos-incompatibles-mezcla-de-escalares-o-unidades"><a class="header" href="#e0308-tipos-incompatibles-mezcla-de-escalares-o-unidades"><code>E0308</code>: tipos incompatibles (mezcla de escalares o unidades)</a></h3>
+<p>Ocurre cuando intentas asignar o sumar un tipo donde se espera otro (por ejemplo, <code>f64</code> y <code>i32</code> sin conversión explícita):</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let pasos: i32 = 10;
+    let delta: f64 = 0.5;
+    // Error E0308 si escribes: let total = pasos + delta;
+    let total = (pasos as f64) + delta;
+    println!("total = {total}");
+}</code></pre>
+<h3 id="e0384-intentar-reasignar-una-variable-inmutable"><a class="header" href="#e0384-intentar-reasignar-una-variable-inmutable"><code>E0384</code>: intentar reasignar una variable inmutable</a></h3>
+<p>En Rust las variables son inmutables por defecto para evitar mutaciones accidentales. Si necesitas acumular un estado, declara <code>mut</code>:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let mut acumulado = 0.0_f64;
+    acumulado += 1.25;
+    println!("acumulado = {acumulado}");
+}</code></pre>
+<h3 id="e0382-uso-de-valor-movido-borrow-checker-en-acción"><a class="header" href="#e0382-uso-de-valor-movido-borrow-checker-en-acción"><code>E0382</code>: uso de valor movido (<em>borrow checker</em> en acción)</a></h3>
+<p>Aparece cuando un tipo dueño de memoria en el <em>heap</em> (como <code>Vec&lt;f64&gt;</code> o <code>String</code>) se transfiere a una función y luego intentas leerlo como si siguiera intacto:</p>
+<pre class="playground"><code class="language-rust">fn promedio(datos: &amp;[f64]) -&gt; f64 {
+    datos.iter().sum::&lt;f64&gt;() / (datos.len() as f64)
+}
+
+fn main() {
+    let muestras = vec![2.0, 4.0, 6.0];
+    let m = promedio(&amp;muestras); // prestamos (&amp;), no movemos
+    println!("m = {m}, n = {}", muestras.len());
+}</code></pre>
+<h3 id="e0599--e0277-método-o-rasgo-trait-faltante"><a class="header" href="#e0599--e0277-método-o-rasgo-trait-faltante"><code>E0599</code> / <code>E0277</code>: método o rasgo (<em>trait</em>) faltante</a></h3>
+<p>Suele pasar al llamar a un método sobre un <code>Option</code> o <code>Result</code> sin desempaquetar, o al intentar ordenar flotantes con <code>.sort()</code> (que exige <code>Ord</code>, mientras que <code>f64</code> tiene <code>NaN</code> y usa <code>total_cmp</code>):</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let mut v = vec![3.0_f64, f64::NAN, 1.0];
+    v.sort_by(|a, b| a.total_cmp(b));
+    println!("{v:?}");
+}</code></pre>
+<h2 id="3-comandos-útiles-para-diagnosticar"><a class="header" href="#3-comandos-útiles-para-diagnosticar">3. Comandos útiles para diagnosticar</a></h2>
+<ul>
+<li><strong><code>cargo check</code></strong>: valida tipos y préstamos sin gastar tiempo generando el binario final.</li>
+<li><strong><code>rustc --explain E0382</code></strong>: muestra la explicación detallada y ejemplos oficiales de un código de error.</li>
+<li><strong><code>cargo clippy</code></strong>: señala patrones frágiles o redundantes antes de dar por cerrado un módulo.</li>
+</ul>
+<h2 id="4-ia-vs-rust-cuando-el-código-compila-a-medias"><a class="header" href="#4-ia-vs-rust-cuando-el-código-compila-a-medias">4. IA vs. Rust (cuando el código “compila a medias”)</a></h2>
+<p>Si una IA te entrega un fragmento con errores de compilación, no le pidas a ciegas <em>“arréglalo”</em> diez veces seguidas: pega el <code>error[E0xxx]</code> exacto y exige que conserve el contrato de tipos. Aprender a leer <code>rustc</code> te ahorra depurar resultados silenciosamente falsos después.</p>
+<h2 id="micro-reto-6"><a class="header" href="#micro-reto-6">Micro-reto</a></h2>
+<ol>
+<li>Provoca a propósito un <code>E0308</code> sumando <code>usize</code> y <code>f64</code>, y corrígelo con conversión explícita.</li>
+<li>Ejecuta <code>rustc --explain E0308</code> en tu terminal y resume en dos líneas qué distingue a una coerción de una conversión.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="capítulo-8-modelar-el-mundo-real"><a class="header" href="#capítulo-8-modelar-el-mundo-real">Capítulo 8: Modelar el mundo real</a></h1>
+<h1 id="capítulo-8-estructuras-enums-y-newtypes-unidades-sin-costo"><a class="header" href="#capítulo-8-estructuras-enums-y-newtypes-unidades-sin-costo">Capítulo 8: Estructuras, <em>enums</em> y <em>newtypes</em> (unidades sin costo)</a></h1>
+<p>Uno de los errores más caros en ingeniería es representar magnitudes físicas como simples <code>f64</code> sueltos: nada impide sumar metros con segundos, pasar una presión en bar donde se esperaba pascales o confundir un identificador con un conteo. En Rust, el sistema de tipos te permite modelar el dominio sin pagar sobrecosto en tiempo de ejecución.</p>
+<h2 id="1-struct-agrupar-datos-con-sentido"><a class="header" href="#1-struct-agrupar-datos-con-sentido">1. <code>struct</code>: agrupar datos con sentido</a></h2>
+<p>Una estructura reúne campos relacionados bajo un mismo contrato:</p>
+<pre class="playground"><code class="language-rust">#[derive(Debug, Clone, Copy)]
+struct Punto2D {
+    x: f64,
+    y: f64,
+}
+
+impl Punto2D {
+    fn distancia_origen(&amp;self) -&gt; f64 {
+        self.x.hypot(self.y)
+    }
+}
+
+fn main() {
+    let p = Punto2D { x: 3.0, y: 4.0 };
+    println!("||p|| = {}", p.distancia_origen());
+}</code></pre>
+<h2 id="2-newtypes-tupla-struct-de-un-campo-blindar-unidades"><a class="header" href="#2-newtypes-tupla-struct-de-un-campo-blindar-unidades">2. <em>Newtypes</em> (tupla-struct de un campo): blindar unidades</a></h2>
+<p>El patrón <em>newtype</em> envuelve un tipo primitivo dentro de una estructura de un solo campo. El compilador impide mezclar unidades distintas, pero el binario final suele optimizarlo a cero costo extra:</p>
+<pre class="playground"><code class="language-rust">#[derive(Debug, Clone, Copy, PartialEq)]
+struct Metros(f64);
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Segundos(f64);
+
+fn velocidad_media(distancia: Metros, tiempo: Segundos) -&gt; Option&lt;f64&gt; {
+    if tiempo.0 &lt;= 0.0 || !tiempo.0.is_finite() || !distancia.0.is_finite() {
+        return None;
+    }
+    Some(distancia.0 / tiempo.0)
+}
+
+fn main() {
+    let d = Metros(120.0);
+    let t = Segundos(15.0);
+
+    // Si pasas `t` donde va `Metros`, el compilador rechaza el código.
+    if let Some(v) = velocidad_media(d, t) {
+        println!("v = {v:.2} m/s");
+    }
+}</code></pre>
+<h2 id="3-enum-estados-válidos-por-construcción"><a class="header" href="#3-enum-estados-válidos-por-construcción">3. <code>enum</code>: estados válidos por construcción</a></h2>
+<p>En lugar de usar banderas booleanas contradictorias o cadenas mágicas, un <code>enum</code> representa de forma explícita los estados o modos permitidos de un cálculo:</p>
+<pre class="playground"><code class="language-rust">#[derive(Debug)]
+enum EstadoConvergencia {
+    Convergio { iteraciones: u32, residuo: f64 },
+    MaxIteraciones { residuo: f64 },
+    Divergio,
+}
+
+fn main() {
+    let estado = EstadoConvergencia::Convergio {
+        iteraciones: 12,
+        residuo: 4.2e-9,
+    };
+
+    match estado {
+        EstadoConvergencia::Convergio { iteraciones, residuo } =&gt; {
+            println!("OK en {iteraciones} iteraciones (residuo={residuo:.1e})");
+        }
+        EstadoConvergencia::MaxIteraciones { residuo } =&gt; {
+            println!("Tope alcanzado con residuo={residuo:.1e}");
+        }
+        EstadoConvergencia::Divergio =&gt; println!("La iteración divergió"),
+    }
+}</code></pre>
+<h2 id="4-ia-vs-rust-estados-imposibles"><a class="header" href="#4-ia-vs-rust-estados-imposibles">4. IA vs. Rust (estados imposibles)</a></h2>
+<p>Es habitual que código generado por IA devuelva una tupla <code>(resultado, ok, mensaje)</code> donde <code>ok</code> es <code>false</code> pero <code>resultado</code> sigue valiendo <code>0.0</code> (pareciendo un dato válido). Con <em>newtypes</em> y <code>enum</code>s haces que los estados inválidos sean más difíciles —o imposibles— de construir.</p>
+<h2 id="micro-reto-7"><a class="header" href="#micro-reto-7">Micro-reto</a></h2>
+<ol>
+<li>Crea los <em>newtypes</em> <code>Celsius(f64)</code> y <code>Kelvin(f64)</code> con un método <code>a_kelvin(self) -&gt; Option&lt;Kelvin&gt;</code> que rechace temperaturas por debajo del cero absoluto.</li>
+<li>Añade una variante <code>NoFinito</code> a <code>EstadoConvergencia</code> y actualiza el <code>match</code> para cubrirla.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="capítulo-9-fallos-honestos-y-csv"><a class="header" href="#capítulo-9-fallos-honestos-y-csv">Capítulo 9: Fallos honestos y CSV</a></h1>
+<h1 id="capítulo-9-manejo-real-de-errores-y-lectura-de-csv"><a class="header" href="#capítulo-9-manejo-real-de-errores-y-lectura-de-csv">Capítulo 9: Manejo real de errores y lectura de CSV</a></h1>
+<p>En los capítulos anteriores usaste <code>expect()</code> en entradas de consola para no complicar el inicio. En un proyecto real de análisis de datos o ingeniería, <strong>el archivo puede no existir, una fila puede venir corrupta o un sensor puede reportar <code>"N/A"</code></strong>. En este capítulo vas a propagar errores de forma explícita con <code>Result&lt;T, E&gt;</code> y el operador <code>?</code>, leyendo un CSV línea por línea sin esconder fallos.</p>
+<h2 id="1-de-unwrapexpect-a-result-y-el-operador-"><a class="header" href="#1-de-unwrapexpect-a-result-y-el-operador-">1. De <code>unwrap()</code>/<code>expect()</code> a <code>Result</code> y el operador <code>?</code></a></h2>
+<p>Cuando una función puede fallar por razones externas (disco, formato, red), no debe decidir sola que el programa muera: debe <strong>devolver <code>Result&lt;T, E&gt;</code></strong> para que quien la llama decida qué hacer.</p>
+<p>El operador <code>?</code> es un atajo limpio: si el resultado es <code>Ok(valor)</code>, lo extrae; si es <code>Err(e)</code>, <strong>sale de la función de inmediato</strong> devolviendo ese error.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::fs::File;
+use std::io::{self, BufRead, BufReader};
+
+fn leer_lineas(ruta: &amp;str) -&gt; Result&lt;Vec&lt;String&gt;, io::Error&gt; {
+    let archivo = File::open(ruta)?;
+    let lector = BufReader::new(archivo);
+
+    let mut lineas = Vec::new();
+    for linea in lector.lines() {
+        lineas.push(linea?);
+    }
+
+    Ok(lineas)
+}
+<span class="boring">}</span></code></pre>
+<h2 id="2-un-tipo-de-error-propio-para-tu-dominio"><a class="header" href="#2-un-tipo-de-error-propio-para-tu-dominio">2. Un tipo de error propio para tu dominio</a></h2>
+<p>En un CSV científico no solo fallan los archivos (<code>io::Error</code>): también falla el <strong>parseo numérico</strong> o el <strong>número de columnas</strong>. Un <code>enum</code> de error te permite distinguir qué pasó y en qué línea:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::fmt;
+
+#[derive(Debug)]
+enum ErrorCsv {
+    Io { linea: Option&lt;usize&gt;, detalle: String },
+    Formato { linea: usize, contenido: String },
+    NumeroInvalido { linea: usize, campo: String, valor: String },
+}
+
+impl fmt::Display for ErrorCsv {
+    fn fmt(&amp;self, f: &amp;mut fmt::Formatter&lt;'_&gt;) -&gt; fmt::Result {
+        match self {
+            ErrorCsv::Io { linea, detalle } =&gt; match linea {
+                Some(n) =&gt; write!(f, "Error de E/S en línea {n}: {detalle}"),
+                None =&gt; write!(f, "Error de E/S: {detalle}"),
+            },
+            ErrorCsv::Formato { linea, contenido } =&gt; {
+                write!(f, "Línea {linea} mal formada: '{contenido}'")
+            }
+            ErrorCsv::NumeroInvalido { linea, campo, valor } =&gt; {
+                write!(f, "Línea {linea}, campo '{campo}' inválido: '{valor}'")
+            }
+        }
+    }
+}
+<span class="boring">}</span></code></pre>
+<h2 id="3-lector-de-csv-mínimo-y-auditable-sin-magia-oculta"><a class="header" href="#3-lector-de-csv-mínimo-y-auditable-sin-magia-oculta">3. Lector de CSV mínimo y auditable (sin magia oculta)</a></h2>
+<p>Supón que tienes <code>mediciones.csv</code>:</p>
+<pre><code class="language-text">tiempo,temperatura
+0.0,21.5
+1.0,22.1
+2.0,N/A
+3.0,22.8
+</code></pre>
+<p>En lugar de convertir <code>"N/A"</code> silenciosamente en <code>0.0</code> o ignorar la fila sin avisar, nuestro lector separa <strong>datos válidos</strong> y <strong>errores con número de línea</strong>:</p>
+<pre class="playground"><code class="language-rust">#[derive(Debug, Clone, Copy)]
+struct Medicion {
+    tiempo: f64,
+    temperatura: f64,
+}
+
+fn parsear_fila(numero_linea: usize, linea: &amp;str) -&gt; Result&lt;Medicion, ErrorCsv&gt; {
+    let columnas: Vec&lt;&amp;str&gt; = linea.split(',').map(str::trim).collect();
+    if columnas.len() != 2 {
+        return Err(ErrorCsv::Formato {
+            linea: numero_linea,
+            contenido: linea.to_string(),
+        });
+    }
+
+    let tiempo = columnas[0]
+        .parse::&lt;f64&gt;()
+        .map_err(|_| ErrorCsv::NumeroInvalido {
+            linea: numero_linea,
+            campo: "tiempo".to_string(),
+            valor: columnas[0].to_string(),
+        })?;
+
+    let temperatura = columnas[1]
+        .parse::&lt;f64&gt;()
+        .map_err(|_| ErrorCsv::NumeroInvalido {
+            linea: numero_linea,
+            campo: "temperatura".to_string(),
+            valor: columnas[1].to_string(),
+        })?;
+
+    if !tiempo.is_finite() || !temperatura.is_finite() {
+        return Err(ErrorCsv::NumeroInvalido {
+            linea: numero_linea,
+            campo: "tiempo/temperatura".to_string(),
+            valor: linea.to_string(),
+        });
+    }
+
+    Ok(Medicion { tiempo, temperatura })
+}
+
+fn cargar_csv(contenido: &amp;str) -&gt; (Vec&lt;Medicion&gt;, Vec&lt;ErrorCsv&gt;) {
+    let mut validas = Vec::new();
+    let mut errores = Vec::new();
+
+    for (idx, linea) in contenido.lines().enumerate() {
+        let numero_linea = idx + 1;
+        // Saltar encabezado o líneas vacías
+        if numero_linea == 1 || linea.trim().is_empty() {
+            continue;
+        }
+
+        match parsear_fila(numero_linea, linea) {
+            Ok(m) =&gt; validas.push(m),
+            Err(e) =&gt; errores.push(e),
+        }
+    }
+
+    (validas, errores)
+}
+
+fn main() {
+    let muestra = "\
+tiempo,temperatura
+0.0,21.5
+1.0,22.1
+2.0,N/A
+3.0,22.8
+";
+
+    let (validas, errores) = cargar_csv(muestra);
+    println!("Filas válidas: {}", validas.len());
+    for err in errores {
+        eprintln!("Advertencia -&gt; {err}");
+    }
+}</code></pre>
+<h2 id="4-ia-vs-rust-el-peligro-de-limpiar-datos-en-silencio"><a class="header" href="#4-ia-vs-rust-el-peligro-de-limpiar-datos-en-silencio">4. IA vs. Rust (el peligro de limpiar datos en silencio)</a></h2>
+<p>Cuando le pides a una IA un script para cargar un CSV, es muy común que agregue cosas como <code>errors="coerce"</code>, <code>fillna(0)</code> o un <code>try/except: pass</code> que se traga las filas malas. El resultado es una gráfica bonita hecha con datos mutilados o sesgados.</p>
+<p>En Rust:</p>
+<ol>
+<li><strong><code>Result&lt;T, E&gt;</code> obliga a decidir</strong>: ignorar un error no es el comportamiento por defecto.</li>
+<li><strong>Los errores conservan contexto</strong>: saber que falló la línea 4 en el campo <code>temperatura</code> con valor <code>'N/A'</code> te permite auditar el origen del dato.</li>
+<li><strong>Separar <code>validas</code> de <code>errores</code></strong> te deja reportar cuántas muestras quedaron fuera antes de calcular una media o ajustar una curva.</li>
+</ol>
+<h2 id="micro-reto-8"><a class="header" href="#micro-reto-8">Micro-reto</a></h2>
+<ol>
+<li>Agrega una regla de dominio en <code>parsear_fila</code>: rechaza temperaturas menores a <code>-273.15</code> usando una nueva variante <code>FueraDeRango</code> en <code>ErrorCsv</code>.</li>
+<li>Escribe un <code>#[test]</code> que verifique que <code>cargar_csv</code> con una fila <code>"2.0,N/A"</code> devuelve exactamente <code>1</code> error y no entra en pánico.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="apéndice-a-glosario-visual"><a class="header" href="#apéndice-a-glosario-visual">Apéndice A: Glosario visual</a></h1>
+<h1 id="apéndice-a-glosario-visual-de-rust-para-cálculo-e-ingeniería"><a class="header" href="#apéndice-a-glosario-visual-de-rust-para-cálculo-e-ingeniería">Apéndice A: Glosario visual de Rust para cálculo e ingeniería</a></h1>
+<p>Este glosario reúne los términos que aparecen en el libro con una <strong>idea mental rápida</strong>, un <strong>ejemplo mínimo</strong> y el <strong>riesgo que ayuda a evitar</strong> en código científico o asistido por IA.</p>
+<h2 id="mapa-rápido-de-conceptos"><a class="header" href="#mapa-rápido-de-conceptos">Mapa rápido de conceptos</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">Término</th><th style="text-align: left">Idea mental</th><th style="text-align: left">Riesgo que previene</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left"><strong>Binding (<code>let</code> / <code>let mut</code>)</strong></td><td style="text-align: left">Etiqueta sobre un valor; por defecto es de solo lectura.</td><td style="text-align: left">Mutaciones accidentales dentro de bucles o fórmulas.</td></tr>
+<tr><td style="text-align: left"><strong>Tipo primitivo (<code>f64</code>, <code>u8</code>, <code>usize</code>)</strong></td><td style="text-align: left">Tamaño exacto en memoria y regla de aritmética.</td><td style="text-align: left">Desbordamientos o pérdidas de precisión sin aviso.</td></tr>
+<tr><td style="text-align: left"><strong>Slice (<code>&amp;[T]</code>)</strong></td><td style="text-align: left">Ventana de lectura sobre un arreglo o <code>Vec&lt;T&gt;</code> sin copiar.</td><td style="text-align: left">Clonar lotes grandes de datos solo para resumirlos.</td></tr>
+<tr><td style="text-align: left"><strong>Ownership y borrow (<code>&amp;</code>, <code>&amp;mut</code>)</strong></td><td style="text-align: left">Un dueño principal; préstamos controlados de lectura o escritura.</td><td style="text-align: left">Lecturas inválidas, liberaciones dobles o carreras de datos.</td></tr>
+<tr><td style="text-align: left"><strong><code>Option&lt;T&gt;</code></strong></td><td style="text-align: left">Caja que puede tener <code>Some(v)</code> o estar vacía (<code>None</code>).</td><td style="text-align: left">Confundir ausencia de dato con <code>0</code>, <code>-1</code> o <code>NaN</code>.</td></tr>
+<tr><td style="text-align: left"><strong><code>Result&lt;T, E&gt;</code></strong></td><td style="text-align: left">Caja que entrega <code>Ok(v)</code> o explica el fallo <code>Err(e)</code>.</td><td style="text-align: left">Ignorar errores de archivo, parseo o dominio en silencio.</td></tr>
+<tr><td style="text-align: left"><strong>Newtype</strong></td><td style="text-align: left">Envoltura de un campo (<code>struct Metros(f64)</code>).</td><td style="text-align: left">Sumar magnitudes incompatibles o confundir unidades.</td></tr>
+<tr><td style="text-align: left"><strong>Macro (<code>println!</code>, <code>vec!</code>)</strong></td><td style="text-align: left">Generador de código en compilación (se nota por <code>!</code>).</td><td style="text-align: left">Formatos inseguros o construcción repetitiva propensa a errar.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="1-memoria-y-préstamos"><a class="header" href="#1-memoria-y-préstamos">1. Memoria y préstamos</a></h2>
+<ul>
+<li><strong>Stack vs. Heap:</strong> el <em>stack</em> guarda valores de tamaño fijo con acceso inmediato (como <code>f64</code> o <code>struct Metros(f64)</code>); el <em>heap</em> aloja estructuras dinámicas (como <code>Vec&lt;f64&gt;</code> o <code>String</code>).</li>
+<li><strong>Préstamo compartido (<code>&amp;T</code>):</strong> varios lectores pueden inspeccionar una serie de mediciones al mismo tiempo, pero nadie puede mutarla mientras dure el préstamo.</li>
+<li><strong>Préstamo exclusivo (<code>&amp;mut T</code>):</strong> un solo escritor puede modificar la estructura en ese tramo, evitando escrituras intercaladas.</li>
+</ul>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn max_absoluto(muestras: &amp;[f64]) -&gt; Option&lt;f64&gt; {
+    muestras
+        .iter()
+        .copied()
+        .filter(|x| x.is_finite())
+        .map(f64::abs)
+        .reduce(f64::max)
+}
+<span class="boring">}</span></code></pre>
+<h2 id="2-valores-faltantes-y-errores"><a class="header" href="#2-valores-faltantes-y-errores">2. Valores faltantes y errores</a></h2>
+<ul>
+<li><strong><code>Option&lt;T&gt;</code>:</strong> ideal para dominios acotados o búsquedas (<code>sqrt</code> en reales no negativos, <code>.get(i)</code> en un vector).</li>
+<li><strong><code>Result&lt;T, E&gt;</code>:</strong> ideal para fronteras externas (lectura de CSV, conversión de texto, validación con contexto de línea).</li>
+<li><strong>Operador <code>?</code>:</strong> propaga <code>Err</code> (o <code>None</code>) hacia arriba sin anidar <code>match</code> en cada paso.</li>
+</ul>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn parsear_factor(texto: &amp;str) -&gt; Result&lt;f64, String&gt; {
+    let valor = texto.trim().parse::&lt;f64&gt;().map_err(|e| e.to_string())?;
+    if !valor.is_finite() {
+        return Err("El factor no es finito".to_string());
+    }
+    Ok(valor)
+}
+<span class="boring">}</span></code></pre>
+<h2 id="3-modelado-matemático"><a class="header" href="#3-modelado-matemático">3. Modelado matemático</a></h2>
+<ul>
+<li><strong><code>enum</code> algebraico:</strong> agrupa estados mutuamente excluyentes y puede cargar datos distintos en cada variante (por ejemplo, <code>Convergio { iteraciones, residuo }</code> frente a <code>Divergio</code>).</li>
+<li><strong>Trait (<code>Debug</code>, <code>Copy</code>, <code>PartialEq</code>):</strong> contrato de capacidades que el compilador verifica; <code>#[derive(...)]</code> genera implementaciones estándar cuando los campos lo permiten.</li>
+</ul>
+<h2 id="4-contraste-con-código-generado-por-ia"><a class="header" href="#4-contraste-con-código-generado-por-ia">4. Contraste con código generado por IA</a></h2>
+<p>Un glosario sirve también como <strong>criterio de auditoría</strong>: si un fragmento sugerido por IA usa <code>unwrap()</code> en datos externos, mezcla unidades sin <em>newtypes</em> o convierte fallos en ceros silenciosos, marca el bloque para revisión antes de integrarlo a un cálculo.</p>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="apéndice-b-python-a-rust"><a class="header" href="#apéndice-b-python-a-rust">Apéndice B: Python a Rust</a></h1>
+<h1 id="apéndice-b-de-python-a-rust-traducciones-de-trabajo"><a class="header" href="#apéndice-b-de-python-a-rust-traducciones-de-trabajo">Apéndice B: De Python a Rust (traducciones de trabajo)</a></h1>
+<p>Si vienes de prototipar fórmulas o scripts rápidos en Python, Rust no busca reemplazar tu cuaderno exploratorio de un día para otro; busca darte una <strong>segunda opinión estricta</strong> cuando necesitas repetibilidad, tipos explícitos y manejo visible de fallos.</p>
+<h2 id="tabla-rápida-de-equivalencias"><a class="header" href="#tabla-rápida-de-equivalencias">Tabla rápida de equivalencias</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">Tarea en Python / NumPy</th><th style="text-align: left">Equivalente en Rust</th><th style="text-align: left">Diferencia clave</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left"><code>x = 3.14</code></td><td style="text-align: left"><code>let x: f64 = 3.14;</code></td><td style="text-align: left">Tamaño en memoria explícito; inmutable por defecto.</td></tr>
+<tr><td style="text-align: left"><code>for i in range(n):</code></td><td style="text-align: left"><code>for i in 0..n {</code></td><td style="text-align: left">Rango tipado (<code>usize</code> al indexar); sin reasignación implícita.</td></tr>
+<tr><td style="text-align: left"><code>xs = [1.0, 2.0]</code></td><td style="text-align: left"><code>let xs: Vec&lt;f64&gt; = vec![1.0, 2.0];</code></td><td style="text-align: left">Contenedor homogéneo con reglas de <em>ownership</em> y préstamos.</td></tr>
+<tr><td style="text-align: left"><code>try: ... except ValueError:</code></td><td style="text-align: left"><code>match texto.parse::&lt;f64&gt;()</code> / <code>?</code></td><td style="text-align: left">El fallo forma parte del tipo (<code>Result&lt;T, E&gt;</code>).</td></tr>
+<tr><td style="text-align: left"><code>None</code> como centinela</td><td style="text-align: left"><code>Option&lt;T&gt;</code> (<code>Some(v)</code> / <code>None</code>)</td><td style="text-align: left">No puedes usar el valor sin desempaquetarlo.</td></tr>
+<tr><td style="text-align: left"><code>assert np.allclose(a, b)</code></td><td style="text-align: left"><code>#[test]</code> + tolerancia <code>abs() &lt;= eps</code></td><td style="text-align: left">Compilación y pruebas integradas con <code>cargo test</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="1-promedio-y-desviación-muestral"><a class="header" href="#1-promedio-y-desviación-muestral">1. Promedio y desviación muestral</a></h2>
+<p>En Python suele bastar una llamada rápida:</p>
+<pre><code class="language-python">import numpy as np
+
+datos = [10.1, 10.3, 9.9, 10.2, 10.0]
+media = float(np.mean(datos))
+std = float(np.std(datos, ddof=1))
+</code></pre>
+<p>En Rust haces explícito el caso vacío y la referencia prestada:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn estadisticos(datos: &amp;[f64]) -&gt; Option&lt;(f64, f64)&gt; {
+    if datos.len() &lt; 2 {
+        return None;
+    }
+    let n = datos.len() as f64;
+    let media = datos.iter().sum::&lt;f64&gt;() / n;
+    let varianza = datos.iter().map(|x| (x - media).powi(2)).sum::&lt;f64&gt;() / (n - 1.0);
+    Some((media, varianza.sqrt()))
+}
+<span class="boring">}</span></code></pre>
+<h2 id="2-evaluación-segura-de-una-fórmula"><a class="header" href="#2-evaluación-segura-de-una-fórmula">2. Evaluación segura de una fórmula</a></h2>
+<ul>
+<li><strong>En Python:</strong> una división entre cero o un <code>float("nan")</code> avanza dentro de un arreglo y a veces solo se nota al inspeccionar el gráfico final.</li>
+<li><strong>En Rust:</strong> puedes condicionar el cálculo a finitud y dominio antes de devolver <code>Ok(...)</code> o <code>Err(...)</code>, evitando propagar basura numérica.</li>
+</ul>
+<h2 id="3-contraste-ia-vs-rust-al-migrar-scripts"><a class="header" href="#3-contraste-ia-vs-rust-al-migrar-scripts">3. Contraste IA vs. Rust al migrar scripts</a></h2>
+<p>Cuando pides a una IA que “traduzca este script de Python a Rust”, es frecuente que rellene huecos con <code>.unwrap()</code>, <code>as f64</code> indiscriminados o estructuras clónicas. Al auditar la traducción:</p>
+<ol>
+<li>Confirma que <code>ddof</code> / convenciones estadísticas coincidan con tu referencia.</li>
+<li>Revisa que los errores de E/S o parseo conserven contexto (línea, columna, valor).</li>
+<li>Conserva un caso de prueba de referencia en Python/Julia/SageMath para contrastar resultados.</li>
+</ol>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="apéndice-c-checklist-para-auditar-ia"><a class="header" href="#apéndice-c-checklist-para-auditar-ia">Apéndice C: Checklist para auditar IA</a></h1>
+<h1 id="apéndice-c-lista-de-verificación-para-auditar-código-de-ia-en-rust"><a class="header" href="#apéndice-c-lista-de-verificación-para-auditar-código-de-ia-en-rust">Apéndice C: Lista de verificación para auditar código de IA en Rust</a></h1>
+<p>Un modelo de lenguaje puede redactar sintaxis de Rust muy convincente, pero <strong>no asume responsabilidad matemática ni operativa</strong>. Usa esta lista antes de aceptar un módulo, un cálculo o un lector de datos generado por IA.</p>
+<h2 id="1-tipos-unidades-y-dominios"><a class="header" href="#1-tipos-unidades-y-dominios">1. Tipos, unidades y dominios</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Sin <code>f64</code> desnudos en magnitudes críticas:</strong> ¿las variables con unidades (metros, segundos, pascales, temperatura) están protegidas con <em>newtypes</em> o documentadas en su frontera?</li>
+<li><input disabled="" type="checkbox"> <strong>Rangos enteros explícitos:</strong> ¿se revisó si <code>u8</code>, <code>u32</code>, <code>i64</code> o <code>usize</code> pueden desbordarse (<code>checked_*</code>, <code>saturating_*</code> o <code>try_into</code>)?</li>
+<li><input disabled="" type="checkbox"> <strong>Dominio matemático verificado:</strong> ¿se rechazan entradas fuera de soporte (raíces negativas en reales, logaritmos <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>, denominadores cercanos a cero)?</li>
+<li><input disabled="" type="checkbox"> <strong>Finitud comprobada:</strong> ¿se filtran o reportan <code>NaN</code> e <code>±inf</code> antes de sumar, promediar o comparar?</li>
+</ul>
+<h2 id="2-manejo-de-errores-y-fronteras-externas"><a class="header" href="#2-manejo-de-errores-y-fronteras-externas">2. Manejo de errores y fronteras externas</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Cero <code>unwrap()</code> / <code>expect()</code> ocultos en datos externos:</strong> ¿archivos, CSV, argumentos CLI o respuestas de red devuelven <code>Result&lt;T, E&gt;</code>?</li>
+<li><input disabled="" type="checkbox"> <strong>Sin limpieza silenciosa:</strong> ¿el código evita convertir filas corruptas en <code>0.0</code> o tragarse fallos con bloques vacíos?</li>
+<li><input disabled="" type="checkbox"> <strong>Contexto en los fallos:</strong> ¿los errores conservan pista útil (número de línea, nombre de campo, valor recibido)?</li>
+<li><input disabled="" type="checkbox"> <strong>Casos vacíos cubiertos:</strong> ¿funciones sobre colecciones (<code>media</code>, <code>min</code>, <code>max</code>, <code>varianza</code>) manejan <code>len() == 0</code> o <code>len() &lt; 2</code>?</li>
+</ul>
+<h2 id="3-precisión-numérica-y-comparaciones"><a class="header" href="#3-precisión-numérica-y-comparaciones">3. Precisión numérica y comparaciones</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Sin <code>==</code> directo en flotantes calculados:</strong> ¿las comparaciones usan tolerancia absoluta/relativa (<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ε</span></span></span></span>)?</li>
+<li><input disabled="" type="checkbox"> <strong>Convenciones estadísticas explícitas:</strong> ¿queda claro si una desviación es muestral (<code>n - 1</code>) o poblacional (<code>n</code>)?</li>
+<li><input disabled="" type="checkbox"> <strong>Ordenamiento consciente de <code>NaN</code>:</strong> ¿se usa <code>total_cmp</code> o una clave explícita en lugar de asumir orden total?</li>
+</ul>
+<h2 id="4-memoria-concurrencia-y-dependencias"><a class="header" href="#4-memoria-concurrencia-y-dependencias">4. Memoria, concurrencia y dependencias</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Préstamos mínimos:</strong> ¿las funciones toman <code>&amp;[T]</code> o <code>&amp;T</code> cuando no necesitan poseer ni mutar la colección?</li>
+<li><input disabled="" type="checkbox"> <strong>Sin <code>unsafe</code> sin justificar:</strong> si aparece un bloque <code>unsafe</code>, ¿existe un comentario con el invariante exacto que garantiza seguridad de memoria?</li>
+<li><input disabled="" type="checkbox"> <strong>Dependencias auditadas:</strong> ¿cada <em>crate</em> sugerido por la IA es real, necesario y está fijado en <code>Cargo.toml</code>?</li>
+</ul>
+<h2 id="5-pruebas-y-compilación-obligatorias"><a class="header" href="#5-pruebas-y-compilación-obligatorias">5. Pruebas y compilación obligatorias</a></h2>
+<p>Ejecuta estos cuatro controles antes de dar por bueno el cambio:</p>
+<pre><code class="language-bash">cargo check
+cargo clippy --all-targets
+cargo test
+mdbook build
+</code></pre>
+<h2 id="regla-de-cierre"><a class="header" href="#regla-de-cierre">Regla de cierre</a></h2>
+<p>Si no puedes explicar <strong>por qué</strong> una fórmula o una rama de error es correcta en tu dominio, el código todavía es un borrador, no un resultado auditable.</p>
 <div style="break-before: page; page-break-before: always;"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
 <h1 id="apoya-este-proyecto"><a class="header" href="#apoya-este-proyecto">Apoya este proyecto</a></h1>
 <p>Este libro se crea de forma independiente para acercar Rust a la comunidad matemática y de ingeniería en español.</p>

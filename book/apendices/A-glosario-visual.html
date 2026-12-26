@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d0e9f9c.js";
+            window.path_to_searchindex_js = "../searchindex-6da63fe5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ea17ad1a.js"></script>
@@ -175,7 +175,66 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="apéndice-a-glosario-visual"><a class="header" href="#apéndice-a-glosario-visual">Apéndice A: Glosario visual</a></h1>
+<h1 id="apéndice-a-glosario-visual-de-rust-para-cálculo-e-ingeniería"><a class="header" href="#apéndice-a-glosario-visual-de-rust-para-cálculo-e-ingeniería">Apéndice A: Glosario visual de Rust para cálculo e ingeniería</a></h1>
+<p>Este glosario reúne los términos que aparecen en el libro con una <strong>idea mental rápida</strong>, un <strong>ejemplo mínimo</strong> y el <strong>riesgo que ayuda a evitar</strong> en código científico o asistido por IA.</p>
+<h2 id="mapa-rápido-de-conceptos"><a class="header" href="#mapa-rápido-de-conceptos">Mapa rápido de conceptos</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">Término</th><th style="text-align: left">Idea mental</th><th style="text-align: left">Riesgo que previene</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left"><strong>Binding (<code>let</code> / <code>let mut</code>)</strong></td><td style="text-align: left">Etiqueta sobre un valor; por defecto es de solo lectura.</td><td style="text-align: left">Mutaciones accidentales dentro de bucles o fórmulas.</td></tr>
+<tr><td style="text-align: left"><strong>Tipo primitivo (<code>f64</code>, <code>u8</code>, <code>usize</code>)</strong></td><td style="text-align: left">Tamaño exacto en memoria y regla de aritmética.</td><td style="text-align: left">Desbordamientos o pérdidas de precisión sin aviso.</td></tr>
+<tr><td style="text-align: left"><strong>Slice (<code>&amp;[T]</code>)</strong></td><td style="text-align: left">Ventana de lectura sobre un arreglo o <code>Vec&lt;T&gt;</code> sin copiar.</td><td style="text-align: left">Clonar lotes grandes de datos solo para resumirlos.</td></tr>
+<tr><td style="text-align: left"><strong>Ownership y borrow (<code>&amp;</code>, <code>&amp;mut</code>)</strong></td><td style="text-align: left">Un dueño principal; préstamos controlados de lectura o escritura.</td><td style="text-align: left">Lecturas inválidas, liberaciones dobles o carreras de datos.</td></tr>
+<tr><td style="text-align: left"><strong><code>Option&lt;T&gt;</code></strong></td><td style="text-align: left">Caja que puede tener <code>Some(v)</code> o estar vacía (<code>None</code>).</td><td style="text-align: left">Confundir ausencia de dato con <code>0</code>, <code>-1</code> o <code>NaN</code>.</td></tr>
+<tr><td style="text-align: left"><strong><code>Result&lt;T, E&gt;</code></strong></td><td style="text-align: left">Caja que entrega <code>Ok(v)</code> o explica el fallo <code>Err(e)</code>.</td><td style="text-align: left">Ignorar errores de archivo, parseo o dominio en silencio.</td></tr>
+<tr><td style="text-align: left"><strong>Newtype</strong></td><td style="text-align: left">Envoltura de un campo (<code>struct Metros(f64)</code>).</td><td style="text-align: left">Sumar magnitudes incompatibles o confundir unidades.</td></tr>
+<tr><td style="text-align: left"><strong>Macro (<code>println!</code>, <code>vec!</code>)</strong></td><td style="text-align: left">Generador de código en compilación (se nota por <code>!</code>).</td><td style="text-align: left">Formatos inseguros o construcción repetitiva propensa a errar.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="1-memoria-y-préstamos"><a class="header" href="#1-memoria-y-préstamos">1. Memoria y préstamos</a></h2>
+<ul>
+<li><strong>Stack vs. Heap:</strong> el <em>stack</em> guarda valores de tamaño fijo con acceso inmediato (como <code>f64</code> o <code>struct Metros(f64)</code>); el <em>heap</em> aloja estructuras dinámicas (como <code>Vec&lt;f64&gt;</code> o <code>String</code>).</li>
+<li><strong>Préstamo compartido (<code>&amp;T</code>):</strong> varios lectores pueden inspeccionar una serie de mediciones al mismo tiempo, pero nadie puede mutarla mientras dure el préstamo.</li>
+<li><strong>Préstamo exclusivo (<code>&amp;mut T</code>):</strong> un solo escritor puede modificar la estructura en ese tramo, evitando escrituras intercaladas.</li>
+</ul>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn max_absoluto(muestras: &amp;[f64]) -&gt; Option&lt;f64&gt; {
+    muestras
+        .iter()
+        .copied()
+        .filter(|x| x.is_finite())
+        .map(f64::abs)
+        .reduce(f64::max)
+}
+<span class="boring">}</span></code></pre>
+<h2 id="2-valores-faltantes-y-errores"><a class="header" href="#2-valores-faltantes-y-errores">2. Valores faltantes y errores</a></h2>
+<ul>
+<li><strong><code>Option&lt;T&gt;</code>:</strong> ideal para dominios acotados o búsquedas (<code>sqrt</code> en reales no negativos, <code>.get(i)</code> en un vector).</li>
+<li><strong><code>Result&lt;T, E&gt;</code>:</strong> ideal para fronteras externas (lectura de CSV, conversión de texto, validación con contexto de línea).</li>
+<li><strong>Operador <code>?</code>:</strong> propaga <code>Err</code> (o <code>None</code>) hacia arriba sin anidar <code>match</code> en cada paso.</li>
+</ul>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn parsear_factor(texto: &amp;str) -&gt; Result&lt;f64, String&gt; {
+    let valor = texto.trim().parse::&lt;f64&gt;().map_err(|e| e.to_string())?;
+    if !valor.is_finite() {
+        return Err("El factor no es finito".to_string());
+    }
+    Ok(valor)
+}
+<span class="boring">}</span></code></pre>
+<h2 id="3-modelado-matemático"><a class="header" href="#3-modelado-matemático">3. Modelado matemático</a></h2>
+<ul>
+<li><strong><code>enum</code> algebraico:</strong> agrupa estados mutuamente excluyentes y puede cargar datos distintos en cada variante (por ejemplo, <code>Convergio { iteraciones, residuo }</code> frente a <code>Divergio</code>).</li>
+<li><strong>Trait (<code>Debug</code>, <code>Copy</code>, <code>PartialEq</code>):</strong> contrato de capacidades que el compilador verifica; <code>#[derive(...)]</code> genera implementaciones estándar cuando los campos lo permiten.</li>
+</ul>
+<h2 id="4-contraste-con-código-generado-por-ia"><a class="header" href="#4-contraste-con-código-generado-por-ia">4. Contraste con código generado por IA</a></h2>
+<p>Un glosario sirve también como <strong>criterio de auditoría</strong>: si un fragmento sugerido por IA usa <code>unwrap()</code> en datos externos, mezcla unidades sin <em>newtypes</em> o convierte fallos en ceros silenciosos, marca el bloque para revisión antes de integrarlo a un cálculo.</p>
 
                     </main>
 

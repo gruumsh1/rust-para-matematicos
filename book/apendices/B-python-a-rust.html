@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d0e9f9c.js";
+            window.path_to_searchindex_js = "../searchindex-6da63fe5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ea17ad1a.js"></script>
@@ -175,7 +175,57 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="apéndice-b-python-a-rust"><a class="header" href="#apéndice-b-python-a-rust">Apéndice B: Python a Rust</a></h1>
+<h1 id="apéndice-b-de-python-a-rust-traducciones-de-trabajo"><a class="header" href="#apéndice-b-de-python-a-rust-traducciones-de-trabajo">Apéndice B: De Python a Rust (traducciones de trabajo)</a></h1>
+<p>Si vienes de prototipar fórmulas o scripts rápidos en Python, Rust no busca reemplazar tu cuaderno exploratorio de un día para otro; busca darte una <strong>segunda opinión estricta</strong> cuando necesitas repetibilidad, tipos explícitos y manejo visible de fallos.</p>
+<h2 id="tabla-rápida-de-equivalencias"><a class="header" href="#tabla-rápida-de-equivalencias">Tabla rápida de equivalencias</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: left">Tarea en Python / NumPy</th><th style="text-align: left">Equivalente en Rust</th><th style="text-align: left">Diferencia clave</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: left"><code>x = 3.14</code></td><td style="text-align: left"><code>let x: f64 = 3.14;</code></td><td style="text-align: left">Tamaño en memoria explícito; inmutable por defecto.</td></tr>
+<tr><td style="text-align: left"><code>for i in range(n):</code></td><td style="text-align: left"><code>for i in 0..n {</code></td><td style="text-align: left">Rango tipado (<code>usize</code> al indexar); sin reasignación implícita.</td></tr>
+<tr><td style="text-align: left"><code>xs = [1.0, 2.0]</code></td><td style="text-align: left"><code>let xs: Vec&lt;f64&gt; = vec![1.0, 2.0];</code></td><td style="text-align: left">Contenedor homogéneo con reglas de <em>ownership</em> y préstamos.</td></tr>
+<tr><td style="text-align: left"><code>try: ... except ValueError:</code></td><td style="text-align: left"><code>match texto.parse::&lt;f64&gt;()</code> / <code>?</code></td><td style="text-align: left">El fallo forma parte del tipo (<code>Result&lt;T, E&gt;</code>).</td></tr>
+<tr><td style="text-align: left"><code>None</code> como centinela</td><td style="text-align: left"><code>Option&lt;T&gt;</code> (<code>Some(v)</code> / <code>None</code>)</td><td style="text-align: left">No puedes usar el valor sin desempaquetarlo.</td></tr>
+<tr><td style="text-align: left"><code>assert np.allclose(a, b)</code></td><td style="text-align: left"><code>#[test]</code> + tolerancia <code>abs() &lt;= eps</code></td><td style="text-align: left">Compilación y pruebas integradas con <code>cargo test</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="1-promedio-y-desviación-muestral"><a class="header" href="#1-promedio-y-desviación-muestral">1. Promedio y desviación muestral</a></h2>
+<p>En Python suele bastar una llamada rápida:</p>
+<pre><code class="language-python">import numpy as np
+
+datos = [10.1, 10.3, 9.9, 10.2, 10.0]
+media = float(np.mean(datos))
+std = float(np.std(datos, ddof=1))
+</code></pre>
+<p>En Rust haces explícito el caso vacío y la referencia prestada:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn estadisticos(datos: &amp;[f64]) -&gt; Option&lt;(f64, f64)&gt; {
+    if datos.len() &lt; 2 {
+        return None;
+    }
+    let n = datos.len() as f64;
+    let media = datos.iter().sum::&lt;f64&gt;() / n;
+    let varianza = datos.iter().map(|x| (x - media).powi(2)).sum::&lt;f64&gt;() / (n - 1.0);
+    Some((media, varianza.sqrt()))
+}
+<span class="boring">}</span></code></pre>
+<h2 id="2-evaluación-segura-de-una-fórmula"><a class="header" href="#2-evaluación-segura-de-una-fórmula">2. Evaluación segura de una fórmula</a></h2>
+<ul>
+<li><strong>En Python:</strong> una división entre cero o un <code>float("nan")</code> avanza dentro de un arreglo y a veces solo se nota al inspeccionar el gráfico final.</li>
+<li><strong>En Rust:</strong> puedes condicionar el cálculo a finitud y dominio antes de devolver <code>Ok(...)</code> o <code>Err(...)</code>, evitando propagar basura numérica.</li>
+</ul>
+<h2 id="3-contraste-ia-vs-rust-al-migrar-scripts"><a class="header" href="#3-contraste-ia-vs-rust-al-migrar-scripts">3. Contraste IA vs. Rust al migrar scripts</a></h2>
+<p>Cuando pides a una IA que “traduzca este script de Python a Rust”, es frecuente que rellene huecos con <code>.unwrap()</code>, <code>as f64</code> indiscriminados o estructuras clónicas. Al auditar la traducción:</p>
+<ol>
+<li>Confirma que <code>ddof</code> / convenciones estadísticas coincidan con tu referencia.</li>
+<li>Revisa que los errores de E/S o parseo conserven contexto (línea, columna, valor).</li>
+<li>Conserva un caso de prueba de referencia en Python/Julia/SageMath para contrastar resultados.</li>
+</ol>
 
                     </main>
 

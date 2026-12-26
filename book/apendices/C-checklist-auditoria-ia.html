@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5d0e9f9c.js";
+            window.path_to_searchindex_js = "../searchindex-6da63fe5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-ea17ad1a.js"></script>
@@ -175,7 +175,43 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.4/dist/katex.min.css">
-<h1 id="apéndice-c-checklist-para-auditar-ia"><a class="header" href="#apéndice-c-checklist-para-auditar-ia">Apéndice C: Checklist para auditar IA</a></h1>
+<h1 id="apéndice-c-lista-de-verificación-para-auditar-código-de-ia-en-rust"><a class="header" href="#apéndice-c-lista-de-verificación-para-auditar-código-de-ia-en-rust">Apéndice C: Lista de verificación para auditar código de IA en Rust</a></h1>
+<p>Un modelo de lenguaje puede redactar sintaxis de Rust muy convincente, pero <strong>no asume responsabilidad matemática ni operativa</strong>. Usa esta lista antes de aceptar un módulo, un cálculo o un lector de datos generado por IA.</p>
+<h2 id="1-tipos-unidades-y-dominios"><a class="header" href="#1-tipos-unidades-y-dominios">1. Tipos, unidades y dominios</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Sin <code>f64</code> desnudos en magnitudes críticas:</strong> ¿las variables con unidades (metros, segundos, pascales, temperatura) están protegidas con <em>newtypes</em> o documentadas en su frontera?</li>
+<li><input disabled="" type="checkbox"> <strong>Rangos enteros explícitos:</strong> ¿se revisó si <code>u8</code>, <code>u32</code>, <code>i64</code> o <code>usize</code> pueden desbordarse (<code>checked_*</code>, <code>saturating_*</code> o <code>try_into</code>)?</li>
+<li><input disabled="" type="checkbox"> <strong>Dominio matemático verificado:</strong> ¿se rechazan entradas fuera de soporte (raíces negativas en reales, logaritmos <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>, denominadores cercanos a cero)?</li>
+<li><input disabled="" type="checkbox"> <strong>Finitud comprobada:</strong> ¿se filtran o reportan <code>NaN</code> e <code>±inf</code> antes de sumar, promediar o comparar?</li>
+</ul>
+<h2 id="2-manejo-de-errores-y-fronteras-externas"><a class="header" href="#2-manejo-de-errores-y-fronteras-externas">2. Manejo de errores y fronteras externas</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Cero <code>unwrap()</code> / <code>expect()</code> ocultos en datos externos:</strong> ¿archivos, CSV, argumentos CLI o respuestas de red devuelven <code>Result&lt;T, E&gt;</code>?</li>
+<li><input disabled="" type="checkbox"> <strong>Sin limpieza silenciosa:</strong> ¿el código evita convertir filas corruptas en <code>0.0</code> o tragarse fallos con bloques vacíos?</li>
+<li><input disabled="" type="checkbox"> <strong>Contexto en los fallos:</strong> ¿los errores conservan pista útil (número de línea, nombre de campo, valor recibido)?</li>
+<li><input disabled="" type="checkbox"> <strong>Casos vacíos cubiertos:</strong> ¿funciones sobre colecciones (<code>media</code>, <code>min</code>, <code>max</code>, <code>varianza</code>) manejan <code>len() == 0</code> o <code>len() &lt; 2</code>?</li>
+</ul>
+<h2 id="3-precisión-numérica-y-comparaciones"><a class="header" href="#3-precisión-numérica-y-comparaciones">3. Precisión numérica y comparaciones</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Sin <code>==</code> directo en flotantes calculados:</strong> ¿las comparaciones usan tolerancia absoluta/relativa (<span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">ε</span></span></span></span>)?</li>
+<li><input disabled="" type="checkbox"> <strong>Convenciones estadísticas explícitas:</strong> ¿queda claro si una desviación es muestral (<code>n - 1</code>) o poblacional (<code>n</code>)?</li>
+<li><input disabled="" type="checkbox"> <strong>Ordenamiento consciente de <code>NaN</code>:</strong> ¿se usa <code>total_cmp</code> o una clave explícita en lugar de asumir orden total?</li>
+</ul>
+<h2 id="4-memoria-concurrencia-y-dependencias"><a class="header" href="#4-memoria-concurrencia-y-dependencias">4. Memoria, concurrencia y dependencias</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> <strong>Préstamos mínimos:</strong> ¿las funciones toman <code>&amp;[T]</code> o <code>&amp;T</code> cuando no necesitan poseer ni mutar la colección?</li>
+<li><input disabled="" type="checkbox"> <strong>Sin <code>unsafe</code> sin justificar:</strong> si aparece un bloque <code>unsafe</code>, ¿existe un comentario con el invariante exacto que garantiza seguridad de memoria?</li>
+<li><input disabled="" type="checkbox"> <strong>Dependencias auditadas:</strong> ¿cada <em>crate</em> sugerido por la IA es real, necesario y está fijado en <code>Cargo.toml</code>?</li>
+</ul>
+<h2 id="5-pruebas-y-compilación-obligatorias"><a class="header" href="#5-pruebas-y-compilación-obligatorias">5. Pruebas y compilación obligatorias</a></h2>
+<p>Ejecuta estos cuatro controles antes de dar por bueno el cambio:</p>
+<pre><code class="language-bash">cargo check
+cargo clippy --all-targets
+cargo test
+mdbook build
+</code></pre>
+<h2 id="regla-de-cierre"><a class="header" href="#regla-de-cierre">Regla de cierre</a></h2>
+<p>Si no puedes explicar <strong>por qué</strong> una fórmula o una rama de error es correcta en tu dominio, el código todavía es un borrador, no un resultado auditable.</p>
 
                     </main>
 
